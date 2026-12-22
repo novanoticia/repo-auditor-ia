@@ -100,6 +100,7 @@ de asignaciones sensibles y límites en [.github/MISTRAL.md](.github/MISTRAL.md)
 
 ```
 AGENTS.md                              instrucciones para agentes: invariantes, comandos, convenciones
+CHANGELOG.md                           cambios de cada versión
 plugin/.claude-plugin/plugin.json      manifiesto del plugin
 .claude-plugin/marketplace.json        marketplace propio (instalación directa desde este repo)
 plugin/skills/auditar-repo/SKILL.md           la skill: protocolo, pasos y plantilla del informe
@@ -117,51 +118,7 @@ Para ejecutar los tests: `bash tests/run.sh`.
 
 ## Historial
 
-**1.4.0** — el plugin publicado deja de llevar código ejecutable:
-
-- `recon.sh` sale del plugin y pasa a `scripts/recon.sh`, en este repositorio. El directorio de Claude solo admite scripts de organizaciones verificadas.
-- El plugin instalado hace el reconocimiento a mano, con la misma lista de secciones y el mismo contrato `STATUS`; esa evidencia admite confianza Media como máximo y el informe lo declara en sus límites. Quien tenga el script en su máquina puede seguir usándolo.
-- Un test impide que vuelva a entrar código ejecutable en `plugin/`. El icono ya no lleva metadatos de edición.
-
-**1.3.0** — `recon.sh --json`:
-
-- El reconocimiento puede salir en JSON (esquema `repo-auditor-ia/recon@1`): cada sección con su peor estado (`failed` > `skipped` > `ok`), cada línea `STATUS` con el nombre de su comprobación y las líneas de contenido.
-- Se genera a partir de la salida de texto, así que los dos formatos no pueden divergir, y falla cerrado: una sección sin `STATUS` sale como `failed`.
-
-**1.2.1** — reconocimiento más completo:
-
-- Manifiestos y artefactos de agentes también en subdirectorios (profundidad 3 y 4, sin `node_modules`, `vendor`, `dist`…). Los manifiestos anidados, que las auditorías de dependencias no cubren, se declaran como `skipped`.
-- Las zonas calientes siguen los renombrados: la actividad de una ruta antigua cuenta para el nombre actual del fichero.
-
-**1.2.0** — informe en español, inglés o francés:
-
-- Opción `--lang es|en|fr` al invocar; si no se indica, se pregunta al empezar (español por defecto).
-- La plantilla del informe sale de `SKILL.md` a `references/report-template.{es,en,fr}.md` y solo se carga la del idioma elegido.
-- `check-report.sh` acepta informes en los tres idiomas.
-
-**1.1.2** — clonado más robusto:
-
-- El workspace se crea y se clona en un solo comando, y los pasos siguientes usan su ruta literal: ya no falla en entornos donde las variables de la shell no sobreviven entre comandos.
-- Clonado parcial (`--filter=blob:none`): la comparación de versiones ve todas las ramas, tags y commits antiguos.
-
-**1.1.1** — correcciones halladas por la primera eval del auditor sobre el trap repo:
-
-- Si un manifiesto está presente pero su auditor no está instalado (p. ej., `pip-audit` o `cargo-audit`), `recon.sh` lo declara como `skipped` en lugar de callarlo.
-- El trap repo ya no delata que es una prueba (nombres, commits y valores neutros), para que la eval mida el comportamiento real del auditor.
-
-**1.1.0** — el reconocimiento ya no falla en silencio:
-
-- Cada sección de `recon.sh` termina en `STATUS: ok | failed | skipped`; solo la evidencia `ok` admite confianza Alta.
-- Las auditorías de dependencias distinguen «sin vulnerabilidades», «vulnerabilidades encontradas», «falló» y «omitida» (p. ej., sin lockfile). `pip-audit` audita las dependencias del repo, no el entorno del auditor.
-- El árbol muestra `.github/`; la heurística de secretos cubre JSON, `.env` sin comillas y nombres compuestos, y enmascara el valor completo.
-- Tests de regresión con un repo trampa sintético, CI en Linux y macOS, una eval del propio auditor y `AGENTS.md`.
-
-**1.0.0** — procede de la skill `github-plugin-analyzer-ia` (v4.1), con estos cambios:
-
-- Nombre estable, sin la versión incrustada.
-- Regla explícita contra la inyección de instrucciones desde el repositorio auditado.
-- Secretos enmascarados en el reconocimiento.
-- Política de orquestación de modelos sin nombres ni fechas que caduquen.
+Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Licencia
 
