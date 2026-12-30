@@ -5,6 +5,7 @@ Los cambios de cada versión de `repo-auditor-ia`. Las versiones con enlace est�
 ## Sin publicar
 
 - El historial de versiones pasa del README a este archivo.
+- `tests/eval/check-report.sh` comprueba el contrato del informe regla a regla y suspende informes que antes pasaban por su aspecto. Con `--formato` sirve para el informe de cualquier repositorio.
 
 ## [1.4.3](https://github.com/novanoticia/repo-auditor-ia/releases/tag/v1.4.3) — 2026-12-22
 
