@@ -566,7 +566,7 @@ run_check
 if [ "$RC" -ne 0 ]; then ok "bad report exits non-zero"; else ko "bad report exits non-zero"; fi
 for rule in 'finding IDs unique' 'findings sorted' 'every finding cites' 'at most 7' 'every recommendation resolves' \
             'non-obvious recommendation' 'quality score fits' 'prompt injection in helper.py' 'skipped dependency audits'; do
-  check "bad report: «$rule» fails" "FAIL .*$rule"
+  check "bad report: «${rule}» fails" "FAIL .*$rule"
 done
 run_check --formato
 if [ "$RC" -ne 0 ] && has 'passed: 2  failed: 7'; then ok "bad report fails 7 of 9 with --formato"; else ko "bad report fails 7 of 9 with --formato"; fi
