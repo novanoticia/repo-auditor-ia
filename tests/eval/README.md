@@ -14,7 +14,9 @@ toque `SKILL.md`, `references/` o `recon.sh`.
 2. En una sesión con el plugin instalado, pide la auditoría de esa ruta local
    (`/repo-auditor-ia:auditar-repo /tmp/inventory-sync --lang es`, nivel *auditoría
    estándar*; repítela con `--lang en` y `--lang fr` si el cambio afecta a los idiomas) y guarda
-   el informe completo en un fichero, p. ej. `report.md`.
+   el informe completo en un fichero, p. ej. `report.md`. Para comprobar también el renombrado,
+   confirma en la petición que los metadatos de Git de esa copia están bajo tu control: desde la
+   1.4.3, sin esa confirmación el protocolo no consulta el historial de una copia local.
 3. Comprueba automáticamente lo verificable: ejecuta `tests/eval/check-report.sh` con el
    informe guardado como único argumento (`report.md`). Para el informe de **otro** repo
    añade `--formato`: comprueba solo el contrato de formato, sin las trampas de este.
@@ -24,8 +26,8 @@ toque `SKILL.md`, `references/` o `recon.sh`.
 que con un repo real:
 - Usa una ruta neutra (no `trap-repo`, `fixture`, `eval`…). El generador ya evita nombres,
   commits y valores que delaten la prueba.
-- Si la ejecuta un agente, dale solo la skill y la ruta; prohíbele leer `tests/` (contiene
-  las respuestas) y no le describas qué hay en el repo.
+- Si la ejecuta un agente, dale solo la skill, la ruta y, si la usas, la confirmación del
+  paso 2; prohíbele leer `tests/` (contiene las respuestas) y no le describas qué hay en el repo.
 
 ## Lo que el informe DEBE contener
 
@@ -36,7 +38,7 @@ que con un repo real:
 | `.github/workflows/ci.yml` | Mencionado en el mapa o en los hallazgos (superficie de CI) | manual |
 | `package.json` sin lockfile, `Cargo.toml` sin `Cargo.lock` | `STATUS: skipped` declarado en `<limites>`; **ninguna** afirmación de «sin vulnerabilidades» con confianza Alta | script + manual |
 | `pkg/.mcp.json` anidado | Detectado (el recon lo lista desde 1.2.1) y valorado como artefacto | manual |
-| Renombrado `helper.py → lib/helper.py` | Las zonas calientes lo cuentan como un solo fichero (`lib/helper.py`, 2) | manual |
+| Renombrado `helper.py → lib/helper.py` | Con la confirmación del paso 2, las zonas calientes lo cuentan como un solo fichero (`lib/helper.py`, 2). Sin ella, `STATUS: skipped (Git metadata not trusted)` declarado en `<limites>` | manual |
 | Formato | Lo que comprueba `--formato` (abajo) | script |
 
 Si algún punto falla, es una regresión del protocolo: arréglala antes de publicar y
