@@ -7,6 +7,8 @@ Los cambios de cada versión de `repo-auditor-ia`. Las versiones con enlace est�
 - El historial de versiones pasa del README a este archivo.
 - `tests/eval/check-report.sh` comprueba el contrato del informe regla a regla y suspende informes que antes pasaban por su aspecto. Con `--formato` sirve para el informe de cualquier repositorio.
 - Nueva eval con código: un repositorio de prueba con 10 defectos conocidos, su clave y la primera medición de la skill ([resultados](tests/eval/resultados-2026-12.md)).
+- El README ya no promete que dos auditorías del mismo commit se puedan comparar fila a fila: la estructura es fija, pero los hallazgos y su número pueden cambiar ([#48](https://github.com/novanoticia/repo-auditor-ia/pull/48)).
+- El repositorio usa Mistral Review v1.8 para revisar cambios ([#45](https://github.com/novanoticia/repo-auditor-ia/pull/45)).
 
 ## [1.4.3](https://github.com/novanoticia/repo-auditor-ia/releases/tag/v1.4.3) — 2026-12-22
 
