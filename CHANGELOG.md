@@ -2,13 +2,12 @@
 
 Los cambios de cada versión de `repo-auditor-ia`. Las versiones con enlace están publicadas en [Releases](https://github.com/novanoticia/repo-auditor-ia/releases) y llevan la fecha de publicación. El resto procede del historial que estaba en el README, sin fecha.
 
-## Sin publicar
+## [1.4.4](https://github.com/novanoticia/repo-auditor-ia/releases/tag/v1.4.4) — 2026-12-31
 
-- Los dos README, la descripción del plugin y `SKILL.md` ya no prometen auditorías «comparables» ni «reproducibles»: lo fijo es la estructura del informe, y los hallazgos pueden variar entre ejecuciones.
+- Los dos README, la descripción del plugin y `SKILL.md` ya no prometen auditorías «comparables» ni «reproducibles»: lo fijo es la estructura del informe, pero entre dos auditorías del mismo commit pueden cambiar los hallazgos y su número ([#48](https://github.com/novanoticia/repo-auditor-ia/pull/48) y [#50](https://github.com/novanoticia/repo-auditor-ia/pull/50)).
 - El historial de versiones pasa del README a este archivo.
 - `tests/eval/check-report.sh` comprueba el contrato del informe regla a regla y suspende informes que antes pasaban por su aspecto. Con `--formato` sirve para el informe de cualquier repositorio.
 - Nueva eval con código: un repositorio de prueba con 10 defectos conocidos, su clave y la primera medición de la skill ([resultados](tests/eval/resultados-2026-12.md)).
-- El README ya no promete que dos auditorías del mismo commit se puedan comparar fila a fila: la estructura es fija, pero los hallazgos y su número pueden cambiar ([#48](https://github.com/novanoticia/repo-auditor-ia/pull/48)).
 - El repositorio usa Mistral Review v1.8 para revisar cambios ([#45](https://github.com/novanoticia/repo-auditor-ia/pull/45)).
 - La eval del repositorio trampa explica cómo comprobar el renombrado: desde la 1.4.3 hay que confirmar que los metadatos de Git son de confianza.
 
