@@ -518,6 +518,27 @@ for file in Jenkinsfile Vagrantfile justfile ./gradlew; do
 done
 broken '/^1\. \*\*CM1/s/\*\*CM1 · x\*\*/x/'
 run_check --formato; only_fails "recommendation without a QW#/CM# ID fails" 'every recommendation resolves'
+for mark in - '*' +; do
+  broken "s/^1\\. \\*\\*CM1.*/$mark **x** → y/"
+  run_check --formato; only_fails "recommendation as a «$mark» bullet without an ID fails" 'every recommendation resolves'
+done
+broken '/^1\. \*\*CM1/s/$/\
+- **a** F1\
+- **b** F1\
+- **c** F1\
+- **d** F1\
+- **e** F1/'
+run_check --formato
+if [ "$RC" -ne 0 ] && has 'FAIL at most 7 QW/CM recommendations \(8\)'; then ok "bullets without an ID count towards the limit"; else ko "bullets without an ID count towards the limit"; fi
+broken -e '/^1\. \*\*QW1/s/$/\
+   - detail of QW1/' -e 's/^1\. \*\*CM1.*/#### CM1 · x\
+- y\
+- F4/'
+run_check --formato; all_pass "bullets that detail a recommendation are not new ones" 9
+for none in 'No procede.' 'None.' 'Aucune.'; do
+  broken "s/^1\\. \\*\\*CM1.*/- $none/"
+  run_check --formato; all_pass "«- $none» is not a recommendation" 9
+done
 broken '/^| F4 /s/F4/f-4/'
 run_check --formato
 if [ "$RC" -ne 0 ] && has 'FAIL finding rows'; then ok "row with a malformed ID is not ignored"; else ko "row with a malformed ID is not ignored"; fi

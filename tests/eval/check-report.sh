@@ -142,7 +142,9 @@ done)"
 verdict "every finding cites file:line, function() or a commit" "$problems"
 
 # Recommendations: one line per QW#/CM# item ("<id> <F# it names…>"), with its
-# wrapped lines, up to the next item or heading. "?" = numbered item without ID.
+# wrapped lines, up to the next item or heading. "?" = list item without ID. A bullet
+# under an ID that is itself a heading or a paragraph is detail, not an item, and
+# "- No procede." is not a recommendation.
 # Everything under the non-obvious heading is that recommendation, not a QW/CM.
 ITEMS="$(printf '%s\n' "$RECS" | awk '
   function flush() { if (id != "") print id refs; id = ""; refs = "" }
@@ -160,11 +162,15 @@ ITEMS="$(printf '%s\n' "$RECS" | awk '
   }
   off { next }
   {
-    line = $0; sub(/^[-#*|> \t0-9.)]*/, "", line)
+    line = $0; sub(/^[-+#*|> \t0-9.)]*/, "", line)
     marked = (length(line) < length($0))
     if (match(line, /^(QW|CM)[0-9]+/) && (marked || substr(line, RLENGTH + 1) ~ /^ *(·|:|—|→)/)) {
       flush(); id = substr(line, 1, RLENGTH)
-    } else if ($0 ~ /^[0-9]+[.)] /) { flush(); id = "?" }
+      listed = ($0 ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/)
+    } else if ($0 ~ /^[0-9]+[.)] / || ($0 ~ /^[-*+][ \t]/ && (id == "" || listed) &&
+        tolower(line) !~ /^(no procede|no aplica|ningun[ao]|none|not applicable|aucune?|sans objet)([.:;,]|$)/)) {
+      flush(); id = "?"; listed = 1
+    }
     if (id != "") collect($0)
   }
   END { flush() }')"
