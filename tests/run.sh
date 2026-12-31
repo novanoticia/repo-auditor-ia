@@ -520,7 +520,7 @@ broken '/^1\. \*\*CM1/s/\*\*CM1 · x\*\*/x/'
 run_check --formato; only_fails "recommendation without a QW#/CM# ID fails" 'every recommendation resolves'
 for mark in - '*' +; do
   broken "s/^1\\. \\*\\*CM1.*/$mark **x** → y/"
-  run_check --formato; only_fails "recommendation as a «$mark» bullet without an ID fails" 'every recommendation resolves'
+  run_check --formato; only_fails "recommendation as a «${mark}» bullet without an ID fails" 'every recommendation resolves'
 done
 broken '/^1\. \*\*CM1/s/$/\
 - **a** F1\
@@ -537,7 +537,7 @@ broken -e '/^1\. \*\*QW1/s/$/\
 run_check --formato; all_pass "bullets that detail a recommendation are not new ones" 9
 for none in 'No procede.' 'None.' 'Aucune.'; do
   broken "s/^1\\. \\*\\*CM1.*/- $none/"
-  run_check --formato; all_pass "«- $none» is not a recommendation" 9
+  run_check --formato; all_pass "«- ${none}» is not a recommendation" 9
 done
 broken '/^| F4 /s/F4/f-4/'
 run_check --formato
