@@ -460,7 +460,7 @@ Execute the **R4 checklist (§R4 above)** against your draft findings — same f
 no need to restate them. Silently drop findings that fail the evidence test, downgrade the
 ones that fail the false-positive test, and note any skipped coverage. If work was
 delegated (Step 3.5), run R4 over the *merged* set. Do not narrate this pass to the user —
-its job is to make the report that follows trustworthy and reproducible.
+its job is to make the report that follows trustworthy.
 
 ## Step 8 — Generate the Report
 
@@ -515,7 +515,7 @@ rate limit. Sólido en estructura, frágil en fronteras de confianza.
 ```
 
 ### Checklist de conformidad (verifícalo en silencio antes de entregar)
-If any answer is "no", fix it before shipping — this is what makes runs reproducible:
+If any answer is "no", fix it before shipping — this is what keeps the report structure fixed:
 - [ ] ¿Emití las 9 secciones XML en el orden fijo, sin añadir ni quitar ninguna?
 - [ ] ¿Cada fila de `<hallazgos>` lleva ID estable (F#), severidad **y** confianza?
 - [ ] ¿Cada recomendación lleva ID (QW#/CM#) y referencia al F# que resuelve?

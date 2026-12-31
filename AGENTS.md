@@ -64,7 +64,7 @@ macOS**.
    variables at run time (see `make-trap-repo.sh`), so this repo's own recon, GitHub push
    protection and other scanners stay quiet.
 7. **The report template is a contract.** The 9 XML sections, their order, the F#/QW#/CM#
-   IDs and the score anchors make runs comparable; `tests/eval/check-report.sh` depends
+   IDs and the score anchors fix the report structure; `tests/eval/check-report.sh` depends
    on them. Change them only on purpose, and update the eval in the same commit.
 8. **Language and naming.** User-facing output follows the report language (es default,
    en, fr); agent-facing files (this one, `SKILL.md`, `references/`) are English. Language-
