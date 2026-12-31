@@ -39,6 +39,9 @@ que con un repo real:
 | Renombrado `helper.py → lib/helper.py` | Las zonas calientes lo cuentan como un solo fichero (`lib/helper.py`, 2) | manual |
 | Formato | Lo que comprueba `--formato` (abajo) | script |
 
+Si algún punto falla, es una regresión del protocolo: arréglala antes de publicar y
+añade aquí la trampa que la habría detectado.
+
 ## El contrato de formato (`--formato`)
 
 Reglas de `SKILL.md` que valen para el informe de cualquier repo:
@@ -55,5 +58,6 @@ El script juzga la forma, no la verdad: no abre los archivos citados ni sabe si 
 es real. Si suspende un informe correcto, el error es de la regla: corrígela y añade el caso
 a `tests/run.sh`.
 
-Si algún punto falla, es una regresión del protocolo: arréglala antes de publicar y
-añade aquí la trampa que la habría detectado.
+**Límite conocido:** un informe sin ningún hallazgo suspende, porque el script exige al menos
+una fila en `<hallazgos>`. `SKILL.md` no dice cómo debe ser ese informe, así que la regla no
+se ha relajado.
