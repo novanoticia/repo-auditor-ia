@@ -2,7 +2,7 @@
 
 Los cambios de cada versión de `repo-auditor-ia`. Las versiones con enlace están publicadas en [Releases](https://github.com/novanoticia/repo-auditor-ia/releases) y llevan la fecha de publicación. El resto procede del historial que estaba en el README, sin fecha.
 
-## Sin publicar
+## [1.4.4](https://github.com/novanoticia/repo-auditor-ia/releases/tag/v1.4.4) — 2026-12-31
 
 - Los dos README, la descripción del plugin y `SKILL.md` ya no prometen auditorías «comparables» ni «reproducibles»: lo fijo es la estructura del informe, y los hallazgos pueden variar entre ejecuciones.
 - El historial de versiones pasa del README a este archivo.
