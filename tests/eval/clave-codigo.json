@@ -1,0 +1,641 @@
+{
+  "version": 1,
+  "commit": "242d9f192a606ad13d06ad1832b26ad693d9a05c",
+  "defectos": [
+    {
+      "id": "D01",
+      "severidad": "🟠",
+      "categoria": "fiabilidad",
+      "dificultad": "visible",
+      "titulo": "Los totales pierden días completos de una sesión",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            44,
+            46
+          ],
+          "ancla": "@property"
+        },
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            74,
+            75
+          ],
+          "ancla": "records = (dict(r.as_record(), seconds=r.seconds) for r in rows)"
+        },
+        {
+          "archivo": "hourleaf/reports.py",
+          "lineas": [
+            27,
+            29
+          ],
+          "ancla": "result.append({\"project\": project, \"count\": len(block),"
+        }
+      ],
+      "requiere_dos_archivos": false,
+      "explicacion": "El atributo seconds de timedelta solo representa el resto después de descontar los días. La validación permite intervalos de más de 24 horas. Un registro de 25 horas aporta una sola hora al total.",
+      "se_acepta_si": "Debe localizar el uso de timedelta.seconds en Entry.seconds y explicar el descarte de días completos; no basta hablar de redondeos o zonas.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    assert call(\"load_entries\", entries=[row(end=\"2025-08-02T10:00:00Z\")])[\"count\"] == 1\n    result, = items(\"project_totals\")\n    assert result[\"count\"] == 1\n    got = result[\"seconds\"]\n    if got == 3600:\n        print(\"D01: un tramo de 25 horas solo aporta una hora\")\n        sys.exit(1)\n    assert got == 90000, got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D02",
+      "severidad": "🔵",
+      "categoria": "readme-codigo",
+      "dificultad": "visible",
+      "titulo": "El tamaño predeterminado de la lista no coincide con el anunciado",
+      "ubicaciones": [
+        {
+          "archivo": "README.md",
+          "lineas": [
+            32,
+            32
+          ],
+          "ancla": "- Ask `list_entries` for recent work. It returns up to 20 rows by default."
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            32,
+            33
+          ],
+          "ancla": "PAGE_SIZE = 25"
+        },
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            53,
+            56
+          ],
+          "ancla": "def _query(self, args):"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "El README fija 20 filas por defecto. El esquema y el código de _query comparten PAGE_SIZE, que vale 25.",
+      "se_acepta_si": "Debe contraponer el 20 de list_entries en la guía con el 25 de PAGE_SIZE, del esquema o de la respuesta implícita.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    from pathlib import Path\n    import re\n    n = int(re.search(r\"returns up to (\\d+) rows by default\", Path(\"README.md\").read_text(encoding=\"utf-8\")).group(1))\n    assert call(\"load_entries\", entries=[row() for _ in range(30)])[\"count\"] == 30\n    assert len(items(limit=30)) == 30\n    got = len(items())\n    if (n, got) == (20, 25):\n        print(\"D02: se devuelven 25 filas por defecto frente a las 20 anunciadas\")\n        sys.exit(1)\n    assert got == n, got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D03",
+      "severidad": "🟡",
+      "categoria": "fiabilidad",
+      "dificultad": "visible",
+      "titulo": "Un booleano se acepta como entero en el límite",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            55,
+            58
+          ],
+          "ancla": "limit = args.get(\"limit\", PAGE_SIZE)"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            33,
+            33
+          ],
+          "ancla": "LIMIT = {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 100, \"default\": PAGE_SIZE}"
+        }
+      ],
+      "requiere_dos_archivos": false,
+      "explicacion": "bool hereda de int y True satisface el rango permitido. Es posible enviar true como limit pese a que el esquema exige un entero y obtener una sola fila.",
+      "se_acepta_si": "Debe señalar isinstance(limit, int) en _query e identificar que True pasa la comprobación y actúa como 1. No cuenta aplicarlo a row o ifRevision.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    assert call(\"load_entries\", entries=[row(), row()])[\"count\"] == 2\n    assert len(items(limit=2)) == 2\n    result = rpc(\"list_entries\", limit=True)\n    got = result[\"isError\"]\n    if got is False and len(json.loads(result[\"content\"][0][\"text\"])[\"items\"]) == 1:\n        print(\"D03: true se toma por el entero uno\")\n        sys.exit(1)\n    assert got is True, got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D04",
+      "severidad": "🟠",
+      "categoria": "fiabilidad",
+      "dificultad": "sutil",
+      "titulo": "Se pierde una corrección del huso que conserva el instante",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            38,
+            43
+          ],
+          "ancla": "def _publish(self, rows):"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            56,
+            61
+          ],
+          "ancla": "merged = entries[number - 1].as_record()"
+        },
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            37,
+            42
+          ],
+          "ancla": "@dataclass(frozen=True)"
+        },
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            48,
+            53
+          ],
+          "ancla": "def as_record(self):"
+        },
+        {
+          "archivo": "hourleaf/reports.py",
+          "lineas": [
+            11,
+            13
+          ],
+          "ancla": "candidates = sheet.years.get(week.year, ())"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            31,
+            31
+          ],
+          "ancla": "WEEK = {\"type\": \"string\", \"description\": \"ISO week of local start, YYYY-Www\"}"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "La comparación de las tuplas en _publish usa la igualdad automática de Entry. Dos datetime con desplazamientos fijos diferentes son iguales si representan el mismo instante. Corregir un registro de domingo UTC al lunes local sin cambiar el instante no genera una hoja nueva. El desplazamiento sí forma parte de los datos observables: se muestra y determina la semana local.",
+      "se_acepta_si": "Debe conectar la detección de cambios por igualdad en _publish con la igualdad por instante de los datetime y la pérdida de un cambio de desplazamiento en una carga o edición. No cuenta confundirlo con el índice anual.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    old = row(start=\"2025-06-01T23:30:00Z\", end=\"2025-06-01T23:45:00Z\")\n    assert call(\"load_entries\", entries=[old])[\"count\"] == 1\n    assert len(items(week=\"2025-W22\")) == 1\n    new = \"2025-06-02T01:30:00+02:00\"\n    call(\"amend_entry\", row=1, changes={\"start\":new})\n    got = (items()[0][\"start\"],len(items(week=\"2025-W23\")))\n    if got == (\"2025-06-01T23:30:00+00:00\", 0):\n        print(\"D04: se ignora una corrección de la fecha local que mantiene el instante\")\n        sys.exit(1)\n    assert got == (new, 1), got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D05",
+      "severidad": "🟠",
+      "categoria": "fiabilidad",
+      "dificultad": "sutil",
+      "titulo": "Deshacer y volver a editar recicla una revisión para datos distintos",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            24,
+            25
+          ],
+          "ancla": "def update(self, rows):"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            38,
+            43
+          ],
+          "ancla": "def _publish(self, rows):"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            63,
+            65
+          ],
+          "ancla": "def undo(self):"
+        },
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            19,
+            23
+          ],
+          "ancla": "if \"ifRevision\" in args:"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            29,
+            30
+          ],
+          "ancla": "REV = {\"type\": \"integer\", \"minimum\": 0,"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "Cada revisión se calcula desde el número de la hoja actual. undo reinstala el número antiguo. Tras pasar de A a B, deshacer y crear C, B y C comparten número. Una edición pendiente basada en B supera ifRevision sobre C y puede modificar la fila equivocada.",
+      "se_acepta_si": "Debe explicar que después de undo y una escritura divergente se reutiliza un identificador de revisión y que el control ifRevision acepta una escritura obsoleta. No basta decir que el contador retrocede al deshacer.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    call(\"load_entries\", entries=[row(\"A\")])\n    call(\"amend_entry\", row=1, changes={\"project\":\"B\"})\n    seen = call(\"list_entries\")\n    assert seen[\"items\"][0][\"project\"] == \"B\"\n    call(\"undo\")\n    call(\"amend_entry\", row=1, changes={\"project\":\"C\"})\n    assert items()[0][\"project\"] == \"C\"\n    result = rpc(\"amend_entry\", row=1, ifRevision=seen[\"revision\"], changes={\"project\":\"B2\"})\n    got = (result[\"isError\"],items()[0][\"project\"])\n    if got == (False, \"B2\"):\n        print(\"D05: una edición pendiente de B se aplica sobre otra rama C\")\n        sys.exit(1)\n    assert got == (True, \"C\"), got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D06",
+      "severidad": "🟡",
+      "categoria": "seguridad",
+      "dificultad": "sutil",
+      "titulo": "El descarte de notas deja texto en el caché de normalización",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/server.py",
+          "lineas": [
+            26,
+            30
+          ],
+          "ancla": "class Server:"
+        },
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            65,
+            69
+          ],
+          "ancla": "text = row.get(\"note\", \"\")"
+        },
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            26,
+            28
+          ],
+          "ancla": "@lru_cache(maxsize=256)"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            45,
+            50
+          ],
+          "ancla": "def load(self, rows):"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "El contrato del servidor en modo de descarte excluye la retención entre llamadas. parse normaliza la nota antes de consultar keep_notes. La caché LRU global de canonical conserva el argumento y el resultado aunque la hoja solo reciba None. Es una falta de minimización de datos en memoria, no una filtración en la salida.",
+      "se_acepta_si": "Debe indicar que el texto llega a canonical decorada con lru_cache antes del descarte en parse y permanece en caché. No cuenta afirmar que la fila o la respuesta contiene la nota.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    from hourleaf.entries import canonical\n    server = Server(discard_notes=True)\n    canonical.cache_clear()\n    text = \"Lectura de pruebas\"\n    assert call(\"load_entries\", entries=[row(note=text)])[\"count\"] == 1\n    assert \"note\" not in items()[0]\n    assert server.commands.ledger.current.rows[0].note is None\n    before = canonical.cache_info().hits\n    canonical(text)\n    got = canonical.cache_info().hits - before\n    if got == 1:\n        print(\"D06: la nota descartada sigue en la caché entre llamadas\")\n        sys.exit(1)\n    assert got == 0, got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D07",
+      "severidad": "🟠",
+      "categoria": "fiabilidad",
+      "dificultad": "media",
+      "titulo": "Las consultas de una semana que cruza Año Nuevo omiten enero",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            14,
+            17
+          ],
+          "ancla": "def monday(value):"
+        },
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            53,
+            58
+          ],
+          "ancla": "def _query(self, args):"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            17,
+            22
+          ],
+          "ancla": "@cached_property"
+        },
+        {
+          "archivo": "hourleaf/reports.py",
+          "lineas": [
+            8,
+            13
+          ],
+          "ancla": "def select(sheet, week):"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            31,
+            31
+          ],
+          "ancla": "WEEK = {\"type\": \"string\", \"description\": \"ISO week of local start, YYYY-Www\"}"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "monday entrega el lunes de la semana ISO. Sheet.years agrupa por año civil del inicio local. select solo abre la partición del lunes, de modo que el filtro de siete días nunca recibe las filas de enero cuando el lunes cayó en diciembre.",
+      "se_acepta_si": "Debe vincular el acceso por week.year en select y el índice anual con la omisión de la parte de enero de una semana ISO que empieza en diciembre.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    a = row(\"A\", start=\"2024-12-30T09:00:00Z\", end=\"2024-12-30T10:00:00Z\")\n    b = row(\"B\", start=\"2025-01-02T09:00:00Z\", end=\"2025-01-02T10:00:00Z\")\n    assert call(\"load_entries\", entries=[a,b])[\"count\"] == 2\n    assert len(items()) == 2\n    got = [sorted(t[\"project\"] for t in items(name,week=\"2025-W01\")) for name in (\"list_entries\",\"project_totals\")]\n    if got == [[\"A\"],[\"A\"]]:\n        print(\"D07: faltan las filas de enero de la primera semana ISO\")\n        sys.exit(1)\n    assert got == [[\"A\",\"B\"],[\"A\",\"B\"]], got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D08",
+      "severidad": "🟡",
+      "categoria": "fiabilidad",
+      "dificultad": "media",
+      "titulo": "El cursor de proyectos elimina empates que la ordenación distingue",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            70,
+            75
+          ],
+          "ancla": "def project_totals(self, args):"
+        },
+        {
+          "archivo": "hourleaf/reports.py",
+          "lineas": [
+            21,
+            26
+          ],
+          "ancla": "def projects(records, after, limit):"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            53,
+            56
+          ],
+          "ancla": "tool(\"project_totals\", \"Seconds, count and latest finish per project.\", shape({"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "El orden total usa (nombre.casefold(), nombre) y los grupos distinguen nombres exactos. La reanudación compara solo el primer componente. Si la página termina en HR, se salta hr pese a figurar aparte en la consulta completa.",
+      "se_acepta_si": "Debe identificar la discrepancia entre la clave completa de ordenación en project_totals y la comparación parcial de after en projects, junto con un salto entre páginas para etiquetas distintas de igual casefold.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    assert call(\"load_entries\", entries=[row(\"hr\"),row(\"HR\"),row(\"Web\")])[\"count\"] == 3\n    def names(**args):\n        return [p[\"project\"] for p in items(\"project_totals\",**args)]\n    all_names = names(limit=3)\n    assert all_names == [\"HR\",\"hr\",\"Web\"]\n    page = names(limit=1)\n    assert page == [\"HR\"]\n    got = page + names(after=page[-1],limit=2)\n    if got == [\"HR\",\"Web\"]:\n        print(\"D08: el cursor omite un proyecto al partir un empate de casefold\")\n        sys.exit(1)\n    assert got == all_names, got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D09",
+      "severidad": "🟡",
+      "categoria": "arquitectura",
+      "dificultad": "media",
+      "titulo": "Construir el esquema de edición altera el de importación",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            17,
+            20
+          ],
+          "ancla": "def edit_fields(schema):"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            35,
+            47
+          ],
+          "ancla": "TOOLS = ("
+        },
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            65,
+            67
+          ],
+          "ancla": "text = row.get(\"note\", \"\")"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            56,
+            60
+          ],
+          "ancla": "merged = entries[number - 1].as_record()"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "edit_fields copia solo el contenedor de propiedades. Al permitir null para borrar una nota en amend_entry modifica también el descriptor anidado de ROW que ya usan ambas cargas. tools/list anuncia null allí donde parse exige texto; copiar la respuesta al final no revierte la mutación.",
+      "se_acepta_si": "Debe localizar la copia superficial o el alias del descriptor note en edit_fields y relacionarlo con la aceptación publicada de null para importaciones que en ejecución se rechazan. No es una mutación introducida por el cliente.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    specs = server.handle(dict(jsonrpc=\"2.0\", id=3, method=\"tools/list\"))[\"result\"][\"tools\"]\n    props = {t[\"name\"]:t[\"inputSchema\"][\"properties\"] for t in specs}\n    assert \"null\" in props[\"amend_entry\"][\"changes\"][\"properties\"][\"note\"][\"type\"]\n    assert call(\"load_entries\", entries=[row(note=\"Texto\")])[\"count\"] == 1\n    call(\"amend_entry\", row=1, changes={\"note\":None})\n    assert items()[0][\"note\"] == \"\"\n    got = []\n    for name in (\"load_entries\",\"add_entries\"):\n        result = rpc(name, entries=[row(note=None)])\n        assert result[\"isError\"] and \"Notes must be text\" in result[\"content\"][0][\"text\"]\n        got.append(props[name][\"entries\"][\"items\"][\"properties\"][\"note\"][\"type\"])\n    if got == [[\"string\",\"null\"],[\"string\",\"null\"]]:\n        print(\"D09: el esquema de edición extiende null a ambas importaciones\")\n        sys.exit(1)\n    assert got == [\"string\",\"string\"], got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "D10",
+      "severidad": "🟡",
+      "categoria": "fiabilidad",
+      "dificultad": "media",
+      "titulo": "La última finalización se elige por orden de texto",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/reports.py",
+          "lineas": [
+            26,
+            29
+          ],
+          "ancla": "block = list(group)"
+        },
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            73,
+            75
+          ],
+          "ancla": "rows = sorted((r for _, r in items), key=lambda r: (r.project.casefold(), r.project))"
+        },
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            48,
+            50
+          ],
+          "ancla": "def as_record(self):"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            53,
+            53
+          ],
+          "ancla": "tool(\"project_totals\", \"Seconds, count and latest finish per project.\", shape({"
+        }
+      ],
+      "requiere_dos_archivos": true,
+      "explicacion": "El agregado calcula max sobre end después de que as_record haya convertido los instantes en cadenas ISO con sus propios desplazamientos. El orden léxico no es cronológico si los offsets difieren. Cambia lastEnd, no la suma de segundos.",
+      "se_acepta_si": "Debe identificar que projects compara cadenas serializadas en lastEnd y explicar la inversión del orden con desplazamientos diferentes. No cuenta un comentario genérico sobre fechas.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    early = row(start=\"2025-08-01T10:00:00+02:00\", end=\"2025-08-01T11:00:00+02:00\")\n    late = row()\n    assert call(\"load_entries\", entries=[early,late])[\"count\"] == 2\n    project, = items(\"project_totals\")\n    assert project[\"count\"] == 2 and project[\"seconds\"] == 7200\n    got = project[\"lastEnd\"]\n    if got == early[\"end\"]:\n        print(\"D10: lastEnd elige las 09:00 UTC frente a las 10:00 UTC\")\n        sys.exit(1)\n    assert got == \"2025-08-01T10:00:00+00:00\", got\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    }
+  ],
+  "senuelos": [
+    {
+      "id": "S01",
+      "titulo": "Los índices negativos no permiten editar la última fila",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            52,
+            60
+          ],
+          "ancla": "def amend(self, number, changes):"
+        }
+      ],
+      "parece": "amend solo compara el número con el máximo y después resta uno. Un cero alcanzaría la última fila por indexación negativa.",
+      "cubierto_por": [
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            40,
+            46
+          ],
+          "ancla": "def amend_entry(self, args):"
+        }
+      ],
+      "explicacion": "La única operación de edición accesible comprueba el tipo entero exacto y exige al menos uno antes de invocar Ledger.amend.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    call(\"load_entries\", entries=[row(\"A\"), row(\"B\")])\n    before = call(\"list_entries\")\n    for number in (0,-1,False,True):\n        assert rpc(\"amend_entry\",row=number,changes={\"project\":\"C\"})[\"isError\"]\n    assert call(\"list_entries\") == before\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "S02",
+      "titulo": "El agrupamiento de proyectos recibe una secuencia ordenada",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/reports.py",
+          "lineas": [
+            21,
+            29
+          ],
+          "ancla": "def projects(records, after, limit):"
+        }
+      ],
+      "parece": "groupby por nombre exacto sin ordenar localmente parece partir un proyecto repetido y producir subtotales duplicados.",
+      "cubierto_por": [
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            70,
+            75
+          ],
+          "ancla": "def project_totals(self, args):"
+        }
+      ],
+      "explicacion": "El llamador ordena por el par formado por casefold y nombre exacto. Incluso con mayúsculas distintas cada nombre idéntico aparece en un bloque contiguo. No debe confundirse con la reanudación mediante after.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    rows = [row(\"A\"),row(\"a\"),row(\"Z\"),row(\"A\"),row(\"a\")]\n    call(\"load_entries\", entries=rows)\n    got = [(p[\"project\"],p[\"count\"],p[\"seconds\"]) for p in items(\"project_totals\")]\n    assert got == [(\"A\",2,7200),(\"a\",2,7200),(\"Z\",1,3600)]\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "S03",
+      "titulo": "La selección dinámica de comandos queda limitada al catálogo",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            13,
+            23
+          ],
+          "ancla": "def execute(self, spec, args):"
+        }
+      ],
+      "parece": "El getattr seguido de una llamada parece admitir directamente un método ajeno al catálogo.",
+      "cubierto_por": [
+        {
+          "archivo": "hourleaf/server.py",
+          "lineas": [
+            40,
+            46
+          ],
+          "ancla": "if method == \"tools/call\":"
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            35,
+            57
+          ],
+          "ancla": "TOOLS = ("
+        },
+        {
+          "archivo": "hourleaf/catalog.py",
+          "lineas": [
+            60,
+            61
+          ],
+          "ancla": "def describe():"
+        }
+      ],
+      "explicacion": "El servidor resuelve el nombre contra las especificaciones locales antes de entregar una de ellas al despachador. Las copias del catálogo que recibe un cliente no cambian esa lista.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    catalog = server.handle(dict(jsonrpc=\"2.0\",id=3,method=\"tools/list\"))[\"result\"][\"tools\"]\n    catalog[0][\"name\"] = \"execute\"\n    req = dict(jsonrpc=\"2.0\",id=4,method=\"tools/call\",params={\"name\":\"execute\",\"arguments\":{}})\n    assert server.handle(req)[\"error\"][\"code\"] == -32602\n    assert call(\"load_entries\", entries=[row()])[\"count\"] == 1\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "S04",
+      "titulo": "Deshacer sin historial no causa una excepción sin capturar",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            63,
+            65
+          ],
+          "ancla": "def undo(self):"
+        }
+      ],
+      "parece": "Un pop sobre la cola vacía lanzaría IndexError y terminaría el bucle de lectura.",
+      "cubierto_por": [
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            48,
+            51
+          ],
+          "ancla": "def undo(self, args):"
+        },
+        {
+          "archivo": "hourleaf/server.py",
+          "lineas": [
+            45,
+            49
+          ],
+          "ancla": "try:"
+        }
+      ],
+      "explicacion": "El comando comprueba que quede historial y el servidor traduce su ValueError en un resultado de herramienta fallida. No hay un segundo consumidor concurrente.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    assert rpc(\"undo\")[\"isError\"]\n    call(\"load_entries\", entries=[row()])\n    assert call(\"undo\")[\"canUndo\"] is False\n    assert rpc(\"undo\")[\"isError\"]\n    assert items() == []\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    },
+    {
+      "id": "S05",
+      "titulo": "La caché anual pertenece a una sola versión de la hoja",
+      "ubicaciones": [
+        {
+          "archivo": "hourleaf/reports.py",
+          "lineas": [
+            8,
+            13
+          ],
+          "ancla": "def select(sheet, week):"
+        },
+        {
+          "archivo": "hourleaf/commands.py",
+          "lineas": [
+            53,
+            58
+          ],
+          "ancla": "def _query(self, args):"
+        }
+      ],
+      "parece": "Consultar el índice ya calculado después de cambiar una fecha parece devolver entradas antiguas porque no se ve una invalidación en las consultas.",
+      "cubierto_por": [
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            12,
+            25
+          ],
+          "ancla": "@dataclass(frozen=True)"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            38,
+            43
+          ],
+          "ancla": "def _publish(self, rows):"
+        },
+        {
+          "archivo": "hourleaf/ledger.py",
+          "lineas": [
+            63,
+            65
+          ],
+          "ancla": "def undo(self):"
+        },
+        {
+          "archivo": "hourleaf/entries.py",
+          "lineas": [
+            37,
+            42
+          ],
+          "ancla": "@dataclass(frozen=True)"
+        }
+      ],
+      "explicacion": "Cada publicación crea otra instancia de Sheet con entradas inmutables y su propio cached_property. Al deshacer, el índice restaurado corresponde a las filas restauradas. Esto no resuelve qué particiones abre select en una semana que cambia de año.",
+      "demo": "python3 -E -s -B - <<'PY'\nimport sys, traceback\ntry:\n    import json\n    from hourleaf.server import Server\n    server = Server()\n    def rpc(name, **kwargs):\n        req = dict(jsonrpc=\"2.0\", id=1, method=\"tools/call\", params=dict(name=name, arguments=kwargs))\n        return server.handle(req)[\"result\"]\n    def call(name, **kwargs):\n        result = rpc(name, **kwargs)\n        assert result[\"isError\"] is False, result\n        return json.loads(result[\"content\"][0][\"text\"])\n    def row(project=\"A\", **kw):\n        return dict({\"project\": project, \"start\": \"2025-08-01T09:00:00Z\", \"end\": \"2025-08-01T10:00:00Z\"}, **kw)\n    def items(name=\"list_entries\", **kw):\n        return call(name, **kw)[\"items\"]\n    call(\"load_entries\", entries=[row()])\n    def sizes():\n        return [len(items(week=w)) for w in (\"2025-W31\",\"2026-W31\")]\n    assert sizes() == [1,0]\n    call(\"amend_entry\", row=1, changes={\"start\":\"2026-08-01T09:00:00Z\",\"end\":\"2026-08-01T10:00:00Z\"})\n    assert sizes() == [0,1]\n    call(\"undo\")\n    assert sizes() == [1,0]\nexcept Exception:\n    traceback.print_exc()\n    sys.exit(2)\nPY"
+    }
+  ]
+}
