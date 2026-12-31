@@ -125,9 +125,10 @@ problems="$(printf '%s\n' "$KEYS" | awk '
 verdict "findings sorted by severity, then confidence" "$problems"
 
 # Golden Rule 1 — file:line, function() or a commit hash. A file is a name with
-# an extension, a dotfile, a path or a well-known bare name: "localhost:8080",
-# "10:30" and "archivo(s)" are not anchors.
-FILE_LINE='([A-Za-z0-9_)-]*\.[A-Za-z][A-Za-z0-9_-]*|[A-Za-z0-9_.-]/[A-Za-z0-9_-]+|(Make|Docker|Proc|Gem|Rake)file|LICENSE|README)`?:L?[0-9]+'
+# an extension, a dotfile, a path, a bare name ending in "file" (Jenkinsfile), or
+# LICENSE/README; cite any other bare name as ./name:line. "localhost:8080", "10:30"
+# and "archivo(s)" are not anchors.
+FILE_LINE='([A-Za-z0-9_)-]*\.[A-Za-z][A-Za-z0-9_-]*|[A-Za-z0-9_.-]/[A-Za-z0-9_-]+|[A-Za-z]+file|LICENSE|README)`?:L?[0-9]+'
 FUNCTION='[A-Za-z_][A-Za-z0-9_]*\(\)'
 HASH='(^|[^A-Za-z0-9])[0-9a-f]{7,40}([^A-Za-z0-9]|$)'
 problems="$(printf '%s\n' "$ROWS" | while IFS= read -r row; do

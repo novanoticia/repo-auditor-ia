@@ -512,6 +512,10 @@ dependencias: faltan los lockfiles./'
 run_check; all_pass "skipped audits declared in one wrapped sentence" 13
 broken '/^| F1 /s|config.json:2|archivo(s) en http://localhost:8080, 10:30|'
 run_check --formato; only_fails "a port, a time and archivo(s) are not anchors" 'every finding cites'
+for file in Jenkinsfile Vagrantfile justfile ./gradlew; do
+  broken "/^| F1 /s|config.json:2|$file:2|"
+  run_check --formato; all_pass "$file:2 is an anchor" 9
+done
 broken '/^1\. \*\*CM1/s/\*\*CM1 · x\*\*/x/'
 run_check --formato; only_fails "recommendation without a QW#/CM# ID fails" 'every recommendation resolves'
 broken '/^| F4 /s/F4/f-4/'
