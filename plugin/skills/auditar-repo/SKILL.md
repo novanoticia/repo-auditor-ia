@@ -5,8 +5,8 @@ description: >
   fiabilidad, coherencia arquitectónica, deuda técnica y preparación para IA, con un
   protocolo de razonamiento estructurado (descomposición, hipótesis alternativas,
   autoverificación, calibración bayesiana de la confianza), un reconocimiento con
-  contrato de evidencias y rúbricas fijas que hacen comparables las ejecuciones repetidas. Informe en
-  español con hallazgos e IDs estables; un modo de implementación opcional aplica después
+  contrato de evidencias y rúbricas que fijan la estructura del informe, no sus hallazgos. Informe en
+  español con hallazgos numerados; un modo de implementación opcional aplica después
   los arreglos elegidos, verificando cada uno. Úsalo con "/repo-auditor-ia:auditar-repo",
   "audita este repo", "analiza el plugin", "analiza este MCP", "compara versiones del
   repo", "ejecuta los fixes" o "aplica las mejoras"; también "audit this repo" o "auditer
@@ -37,8 +37,8 @@ verification, reusing the same model-orchestration policy.
 
 The audit is never a single pass: an explicit **internal reasoning protocol** — decompose
 (R1), alternative hypotheses (R2), Bayesian confidence calibration (R3), self-verification
-(R4) — plus the recon evidence pack and fixed rubrics make results deep and
-**comparable across repeated runs**.
+(R4) — plus the recon evidence pack and fixed rubrics make the analysis deep and give the
+report **the same structure on every run**.
 
 ## ⚠️ LANGUAGE — Read First
 
@@ -56,7 +56,7 @@ implementation report — MUST be in that language, in a technical register.
 3. **No way to ask** (non-interactive run, sub-agent): Spanish.
 Any other language code → say only es/en/fr are supported and use Spanish.
 
-**Language-neutral anchors — identical in every language,** so runs stay comparable
+**Language-neutral anchors — identical in every language,** so reports keep one structure
 across languages: the 9 XML section tags, the IDs `F#` / `QW#` / `CM#`, the severity
 emojis 🔴🟠🟡🔵, the `X/10` score format, recon `STATUS:` lines and the step labels
 (`Step 1`, `Quick Wins`). Everything else — headings, verdicts, confidence labels, prose —
@@ -466,13 +466,13 @@ its job is to make the report that follows trustworthy and reproducible.
 
 Present the report in the conversation (don't save files), in the report language.
 **Read `references/report-template.<lang>.md` (`es`, `en` or `fr`) and follow its template
-exactly** — same sections, same order, every run — so repeated audits of the same repo are
-directly comparable. Load only the selected language's file. The template also gives the
+exactly** — same sections, same order, every run — so repeated audits of the same repo
+share one structure. Load only the selected language's file. The template also gives the
 labels for verdicts, confidence, static mode and the next-steps menu. The `<seccion>` XML
 tags are fixed anchors, identical in every language; keep them verbatim. Never reorder
 sections or invent new top-level ones.
 
-**Score anchors (so X/10 stays comparable across runs):**
+**Score anchors (so X/10 uses the same scale on every run):**
 - **Calidad** — 9–10: production-ready, only 🔵 findings · 7–8: solid with localized debt,
   no 🔴 · 5–6: works but fragile (one 🔴 or several 🟠) · 3–4: deceptively functional
   (multiple 🔴) · 1–2: needs serious structural work.
@@ -486,8 +486,8 @@ sections or invent new top-level ones.
   `<recomendaciones>`, `<limites>`, or `<nota_etica>`.
 - Every row in `<hallazgos>` carries a stable ID plus both a severity **and** a confidence
   cell; recommendations carry QW#/CM# IDs and point back to the F# they resolve.
-- Sort findings deterministically (severity, then confidence) so two runs on the same
-  commit line up row-for-row.
+- Sort findings deterministically (severity, then confidence) so every report lists the
+  most serious first.
 - Cap recommendations at 7 and always include the mandatory non-obvious recommendation
   ("Recomendación No Obvia" / its template label).
 - **Static-mode fallbacks:** when there is no repo/commit, write the template's static-mode

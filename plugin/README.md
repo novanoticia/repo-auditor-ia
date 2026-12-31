@@ -1,6 +1,6 @@
 # Repo Auditor IA
 
-Plugin para Claude que audita repositorios de GitHub (plugins, servidores MCP y extensiones de LLM, aunque sirve para código en cualquier lenguaje) y entrega un **informe en español, inglés o francés**, con evidencia trazable y comparable entre ejecuciones.
+Plugin para Claude que audita repositorios de GitHub (plugins, servidores MCP y extensiones de LLM, aunque sirve para código en cualquier lenguaje) y entrega un **informe en español, inglés o francés**, con evidencia trazable y la misma estructura en cada ejecución; los hallazgos pueden variar de una a otra.
 
 [Privacy / Privacidad](#datos-y-red): el plugin no tiene servidor propio ni recoge datos; qué lee, escribe y envía está detallado en «Datos y red».
 
