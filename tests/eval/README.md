@@ -1,4 +1,4 @@
-# Eval del auditor sobre el trap repo
+# Evals del auditor
 
 `tests/run.sh` prueba el **script** (`recon.sh`). Esta eval prueba el **protocolo**: si el
 auditor, ejecutado de verdad sobre un repo con trampas conocidas, entrega un informe que
@@ -61,3 +61,21 @@ a `tests/run.sh`.
 **Límite conocido:** un informe sin ningún hallazgo suspende, porque el script exige al menos
 una fila en `<hallazgos>`. `SKILL.md` no dice cómo debe ser ese informe, así que la regla no
 se ha relajado.
+
+## La eval con código (`hourleaf`)
+
+El trap repo no tiene ninguna función: no dice si el auditor encuentra fallos de código. Para eso
+está `tests/make-code-repo.sh`, que genera un servidor MCP inventado de 558 líneas. La clave,
+`clave-codigo.json`, describe sus 10 defectos y 5 señuelos: dónde están, por qué fallan, qué debe
+decir un hallazgo para contar (`se_acepta_si`) y una orden que lo demuestra.
+
+- `tests/run.sh` comprueba que la clave y el repo generado coinciden, línea a línea, y ejecuta las
+  15 demostraciones.
+- Para repetir la medición, da al auditor solo el repo generado, corrige con `se_acepta_si` y decide
+  por la causa del hallazgo: los señuelos comparten líneas con defectos reales.
+- **La clave es pública.** Un auditor con red puede encontrarla, y un modelo futuro puede haberla
+  visto. Para otra auditoría a ciegas hace falta un repo nuevo, y más difícil.
+
+Resultados: [diciembre de 2026](resultados-2026-12.md).
+
+Elaborado con asistencia de IA; requiere revisión humana.

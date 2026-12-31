@@ -596,6 +596,60 @@ done
 run_check --formato
 if [ "$RC" -ne 0 ] && has 'passed: 2  failed: 7'; then ok "bad report fails 7 of 9 with --formato"; else ko "bad report fails 7 of 9 with --formato"; fi
 
+echo "eval/clave-codigo.json — the answer key matches the generated repo"
+# The key is only worth something if it points at what the generator writes: every
+# line range must exist and start with its anchor text. The demos then show each
+# defect failing (exit 1, naming its ID) and each decoy passing (exit 0).
+CODE="$WORK/hourleaf"; KEY="$ROOT/tests/eval/clave-codigo.json"
+if bash "$ROOT/tests/make-code-repo.sh" "$CODE" >/dev/null 2>&1; then ok "code repo is generated"; else ko "code repo is generated"; fi
+# keycheck <mode>: prints one line per problem; anything printed is a failure.
+keycheck() {
+  python3 - "$1" "$KEY" "$CODE" "$WORK/demo" <<'EOF_PY' 2>&1
+import json, os, shutil, subprocess, sys
+mode, key_path, repo, scratch = sys.argv[1:]
+with open(key_path, encoding="utf-8") as f:
+    key = json.load(f)
+items = key["defectos"] + key["senuelos"]
+if mode == "ids":
+    want = ["D%02d" % i for i in range(1, 11)] + ["S%02d" % i for i in range(1, 6)]
+    if [x["id"] for x in items] != want:
+        print("unexpected IDs")
+    graves = sum(x["severidad"] in ("\U0001F534", "\U0001F7E0") for x in key["defectos"])
+    if graves != 4:
+        print("serious defects:", graves)
+elif mode == "commit":
+    head = subprocess.check_output(["git", "-C", repo, "rev-parse", "HEAD"], text=True).strip()
+    if head != key["commit"]:
+        print("generated", head, "but the key says", key["commit"])
+elif mode == "lines":
+    for x in items:
+        for site in x["ubicaciones"] + x.get("cubierto_por", []):
+            first, last = site["lineas"]
+            with open(os.path.join(repo, site["archivo"]), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            if not 1 <= first <= last <= len(lines) or lines[first - 1].strip() != site["ancla"].strip():
+                print(x["id"], site["archivo"], site["lineas"])
+elif mode == "demos":
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
+    for x in items:
+        shutil.rmtree(scratch, ignore_errors=True)
+        shutil.copytree(repo, scratch)
+        run = subprocess.run(["bash", "-c", x["demo"]], cwd=scratch, env=env, capture_output=True, text=True, timeout=60)
+        defect = x["id"].startswith("D")
+        if run.returncode != int(defect) or (defect and not run.stdout.startswith(x["id"] + ":")):
+            print(x["id"], "exit", run.returncode, run.stderr[-200:])
+EOF_PY
+}
+key_ok() { problems="$(keycheck "$2")"; if [ -z "$problems" ]; then ok "$1"; else ko "$1"; printf '%s\n' "$problems" | sed 's/^/         why: /'; fi; }
+key_ok "key: 10 defects (4 serious) and 5 decoys"      ids
+key_ok "key: names the commit the generator produces"  commit
+key_ok "key: every cited line exists with its text"    lines
+key_ok "key: demos fail for defects, pass for decoys"  demos
+# Nothing the auditor sees may give the exercise away.
+if git -C "$CODE" log --format='%an %ae %B' | cat - "$CODE"/README.md "$CODE"/hourleaf/*.py "$CODE"/tests/*.py \
+    | grep -qiE 'perplexity|claude|fixture|decoy|vulnerab|intentional'; then ko "code repo does not reveal it is a test"
+else ok "code repo does not reveal it is a test"; fi
+
 echo
 echo "passed: $pass  failed: $fail"
 [ "$fail" -eq 0 ]

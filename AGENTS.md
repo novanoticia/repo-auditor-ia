@@ -18,7 +18,8 @@ tests/run.sh                          regression tests for recon.sh (offline, st
 tests/make-trap-repo.sh               builds the synthetic trap repo the tests run on
 tests/trap-markers.txt                per-value leak markers (kept outside the generated repo)
 tests/stubs/                          fake npm / pip-audit / cargo-audit
-tests/eval/                           eval of the protocol itself on the trap repo
+tests/make-code-repo.sh               builds a small MCP server with 10 known code defects
+tests/eval/                           evals of the protocol itself: checker, answer key, results
 plugin/.claude-plugin/plugin.json    plugin manifest (the published plugin is only plugin/)
 .claude-plugin/marketplace.json        marketplace manifest (source: ./plugin)
 ```
